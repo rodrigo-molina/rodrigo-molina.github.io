@@ -1,0 +1,7 @@
+<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0">
+    <channel>
+        <title>Markdown - Category - Code Janitors</title>
+        <link>http://localhost:1313/categories/markdown/</link>
+        <description>Markdown - Category - Code Janitors</description>
+        <generator>Hugo -- gohugo.io</generator><language>en-us</language><atom:link href="http://localhost:1313/categories/markdown/" rel="self" type="application/rss+xml" /></channel>
+</rss>

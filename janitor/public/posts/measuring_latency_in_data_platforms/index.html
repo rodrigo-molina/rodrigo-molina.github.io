@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en-us">
+    <head><script src="/livereload.js?mindelay=10&amp;v=2&amp;port=1313&amp;path=livereload" data-no-instant defer></script>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="robots" content="noodp" />
+        <title>Measuring Latency in a Data Platform - </title><meta name="Description" content="This is my cool site"><meta property="og:url" content="http://localhost:1313/posts/measuring_latency_in_data_platforms/">
+  <meta property="og:site_name" content="My cool site">
+  <meta property="og:title" content="Measuring Latency in a Data Platform">
+  <meta property="og:description" content="Introduction Ultimately, Data Platforms solely exist to actually extract value out of the data.
+Conceptually speaking, these perform three things well:
+capture data transform it into usable formats make it available to consumers At the scale of billions of events per day, the question isn’t whether the system works. It’s:
+How long does it take until data becomes usable?
+That’s latency. And understanding it is key to running a reliable platform.">
+  <meta property="og:locale" content="en_us">
+  <meta property="og:type" content="article">
+    <meta property="article:section" content="posts">
+    <meta property="article:published_time" content="2026-02-25T17:59:15+01:00">
+    <meta property="article:modified_time" content="2026-02-25T17:59:15+01:00">
+    <meta property="article:tag" content="Platform">
+    <meta property="article:tag" content="Engineering">
+    <meta property="article:tag" content="Architecture">
+
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Measuring Latency in a Data Platform">
+  <meta name="twitter:description" content="Introduction Ultimately, Data Platforms solely exist to actually extract value out of the data.
+Conceptually speaking, these perform three things well:
+capture data transform it into usable formats make it available to consumers At the scale of billions of events per day, the question isn’t whether the system works. It’s:
+How long does it take until data becomes usable?
+That’s latency. And understanding it is key to running a reliable platform.">
+<meta name="application-name" content="My cool site">
+<meta name="apple-mobile-web-app-title" content="My cool site">
+<meta name="referrer" content="no-referrer" /><meta name="theme-color" content="#ffffff"><meta name="msapplication-TileColor" content="#da532c"><link rel="shortcut icon" type="image/x-icon" href="/favicon.ico" />
+        <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+        <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"><link rel="mask-icon" href="/safari-pinned-tab.svg" color="#5bbad5"><link rel="manifest" href="/site.webmanifest"><link rel="canonical" href="http://localhost:1313/posts/measuring_latency_in_data_platforms/" /><link rel="stylesheet" href="/css/style.min.css"><link rel="preload" href="/lib/fontawesome-free/css/all.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+        <noscript><link rel="stylesheet" href="/lib/fontawesome-free/css/all.min.css"></noscript><link rel="preload" href="/lib/animate/animate.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+        <noscript><link rel="stylesheet" href="/lib/animate/animate.min.css"></noscript><script type="application/ld+json">
+    {
+        "@context": "http://schema.org",
+        "@type": "BlogPosting",
+        "headline": "Measuring Latency in a Data Platform",
+        "inLanguage": "en-us",
+        "mainEntityOfPage": {
+            "@type": "WebPage",
+            "@id": "http:\/\/localhost:1313\/posts\/measuring_latency_in_data_platforms\/"
+        },"genre": "posts","keywords": "platform, engineering, architecture","wordcount":  894 ,
+        "url": "http:\/\/localhost:1313\/posts\/measuring_latency_in_data_platforms\/","datePublished": "2026-02-25T17:59:15+01:00","dateModified": "2026-02-25T17:59:15+01:00","publisher": {
+            "@type": "Organization",
+            "name": ""},"author": {
+                "@type": "Person",
+                "name": "Rodrigo Molina"
+            },"description": ""
+    }
+    </script></head>
+    <body data-header-desktop="fixed" data-header-mobile="auto"><script>
+          const query = window.matchMedia('(prefers-color-scheme: dark)');
+          function applyTheme() {
+            let theme = window.localStorage?.getItem('theme') || 'auto';
+            let isDark = theme === 'dark' || (theme === 'auto' && query.matches);
+            document.body.setAttribute('theme', isDark? 'dark' : 'light');
+            document.body.setAttribute('cfg-theme', theme);
+          }
+
+          applyTheme();
+          query.addEventListener('change', applyTheme);
+        </script>
+
+        <div id="mask"></div><div class="wrapper"><header class="desktop" id="header-desktop">
+    <div class="header-wrapper">
+        <div class="header-title">
+            <a href="/" title="">Code Janitors</a>
+        </div>
+        <div class="menu">
+            <div class="menu-inner"><a class="menu-item" href="/posts/"> Posts </a><a class="menu-item" href="/tags/"> Tags </a><a class="menu-item" href="/categories/"> Categories </a><span class="menu-item delimiter"></span><a href="javascript:void(0);" class="menu-item theme-switch" title="Switch Theme">
+                    <i class="fas fa-adjust" aria-hidden="true"></i>
+                </a></div>
+        </div>
+    </div>
+</header><header class="mobile" id="header-mobile">
+    <div class="header-container">
+        <div class="header-wrapper">
+            <div class="header-title">
+                <a href="/" title="">Code Janitors</a>
+            </div>
+            <div class="menu-toggle" id="menu-toggle-mobile">
+                <span></span><span></span><span></span>
+            </div>
+        </div>
+        <div class="menu" id="menu-mobile"><a class="menu-item" href="/posts/" title="">Posts</a><a class="menu-item" href="/tags/" title="">Tags</a><a class="menu-item" href="/categories/" title="">Categories</a><a href="javascript:void(0);" class="menu-item theme-switch" title="Switch Theme">
+                <i class="fas fa-adjust" aria-hidden="true"></i>
+            </a></div>
+    </div>
+</header><main class="main">
+                <div class="container"><div class="toc" id="toc-auto">
+            <h2 class="toc-title">Contents</h2>
+            <div class="toc-content" id="toc-content-auto"></div>
+        </div><article class="page single"><h1 class="single-title animate__animated animate__flipInX">Measuring Latency in a Data Platform</h1><div class="post-meta">
+            <div class="post-meta-line"><span class="post-author"><a href="/" title="Author" rel="author" class="author"><i class="fas fa-user-circle" aria-hidden="true"></i>Rodrigo Molina</a></span>&nbsp;<span class="post-category">included in <a href="/categories/architecture/"><i class="far fa-folder" aria-hidden="true"></i>Architecture</a></span></div>
+            <div class="post-meta-line"><i class="far fa-calendar-alt" aria-hidden="true"></i>&nbsp;<time datetime="2026-02-25">2026-02-25</time>&nbsp;<i class="fas fa-pencil-alt" aria-hidden="true"></i>&nbsp;894 words&nbsp;
+                <i class="far fa-clock" aria-hidden="true"></i>&nbsp;5 minutes&nbsp;</div>
+        </div><div class="details toc" id="toc-static"  data-kept="">
+                <div class="details-summary toc-title">
+                    <span>Contents</span>
+                    <span><i class="details-icon fas fa-angle-right" aria-hidden="true"></i></span>
+                </div>
+                <div class="details-content toc-content" id="toc-content-static"><nav id="TableOfContents">
+  <ul>
+    <li><a href="#introduction">Introduction</a></li>
+    <li><a href="#latency-is-not-a-single-number"><strong>Latency Is Not a Single Number</strong></a></li>
+    <li><a href="#the-real-tradeoff-latency-throughput-cost"><strong>The Real Tradeoff: Latency, Throughput, Cost</strong></a></li>
+    <li><a href="#where-latency-actually-matters"><strong>Where Latency Actually Matters</strong></a></li>
+    <li><a href="#measuring-latency-the-difference-between-guessing-and-knowing"><strong>Measuring Latency: The Difference Between Guessing and Knowing</strong></a></li>
+    <li><a href="#a-practical-approach-that-works"><strong>A Practical Approach That Works</strong></a>
+      <ul>
+        <li><a href="#1-synthetic-events"><strong>1. Synthetic Events</strong></a></li>
+        <li><a href="#2-step-level-timing"><strong>2. Step-Level Timing</strong></a></li>
+        <li><a href="#3-golden-consumers"><strong>3. Golden Consumers</strong></a></li>
+        <li><a href="#4-round-trip-validation"><strong>4. Round-Trip Validation</strong></a></li>
+      </ul>
+    </li>
+    <li><a href="#what-this-enables-in-practice"><strong>What This Enables in Practice</strong></a>
+      <ul>
+        <li><a href="#focused-optimization"><strong>Focused Optimization</strong></a></li>
+        <li><a href="#early-detection"><strong>Early Detection</strong></a></li>
+        <li><a href="#informed-tradeoffs"><strong>Informed Tradeoffs</strong></a></li>
+        <li><a href="#shared-understanding"><strong>Shared Understanding</strong></a></li>
+      </ul>
+    </li>
+    <li><a href="#be-aware-of-the-edges"><strong>Be Aware of the Edges</strong></a></li>
+    <li><a href="#final-thoughts"><strong>Final Thoughts</strong></a></li>
+  </ul>
+</nav></div>
+            </div><div class="content" id="content"><h2 id="introduction">Introduction</h2>
+<p>Ultimately, Data Platforms solely exist to actually extract value out of the data.</p>
+<p>Conceptually speaking, these perform three things well:</p>
+<ul>
+<li>capture data</li>
+<li>transform it into usable formats</li>
+<li>make it available to consumers</li>
+</ul>
+<p>At the scale of billions of events per day, the question isn’t whether the system works. It’s:</p>
+<p><strong>How long does it take until data becomes usable?</strong></p>
+<p>That’s latency. And understanding it is key to running a reliable platform.</p>
+<hr>
+<h2 id="latency-is-not-a-single-number"><strong>Latency Is Not a Single Number</strong></h2>
+<p>Latency in data systems is often oversimplified. In reality, it includes:</p>
+<ul>
+<li><strong>End-to-end latency</strong>: since ingestion until it’s available for consumption</li>
+<li><strong>Step latency</strong>: time spent in each component</li>
+<li><strong>Freshness</strong>: how current the data is when consumed</li>
+</ul>
+<p>And more importantly:</p>
+<ul>
+<li><strong>Averages don’t tell the story</strong></li>
+<li><strong>Tail latency (p95/p99) is where systems degrade</strong></li>
+<li><strong>Trends matter more than snapshots</strong></li>
+</ul>
+<p>If latency occasionally spikes and you don’t notice, your users will.</p>
+<hr>
+<h2 id="the-real-tradeoff-latency-throughput-cost"><strong>The Real Tradeoff: Latency, Throughput, Cost</strong></h2>
+<p>Every data platform is constantly balancing three forces:</p>
+<table>
+  <thead>
+      <tr>
+          <th>Dimension</th>
+          <th>Goal</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td>Latency</td>
+          <td>Make data available to consumers</td>
+      </tr>
+      <tr>
+          <td>Throughput</td>
+          <td>Process large volumes efficiently (events per second)</td>
+      </tr>
+      <tr>
+          <td>Cost</td>
+          <td>Keep resource usage sustainable</td>
+      </tr>
+  </tbody>
+</table>
+<p>You don’t get all three for free.</p>
+<p>Take batching as an example:</p>
+<ul>
+<li>Larger batches → better compression → higher throughput and lower cost</li>
+<li>But batching requires waiting → higher latency</li>
+</ul>
+<p>This isn’t a flaw in the system, it’s a design choice.</p>
+<p><em>Good platforms don’t eliminate tradeoffs. They make them explicit.</em></p>
+<hr>
+<h2 id="where-latency-actually-matters"><strong>Where Latency Actually Matters</strong></h2>
+<p>Not every millisecond is worth optimizing.</p>
+<p>Latency matters when it affects outcomes:</p>
+<ul>
+<li><strong>User-facing data products</strong> need predictable freshness</li>
+<li><strong>Downstream systems</strong> depend on timely inputs</li>
+<li><strong>Traffic spikes and backfills</strong> can introduce sustained lag, and backlog accumulation is a hard poison pill.</li>
+</ul>
+<p>A useful mental model:</p>
+<p>Latency is not just delay—it’s how well your system keeps up under pressure.</p>
+<p>If your system processes at most <strong>X events/sec</strong> and receives <strong>2X</strong>, the platform is not “slightly slower”, it’s continuously accumulating delay. In the example, after 10 minutes, you should expect roughly 10 minutes of latency. The backlog will only shrink once throughput exceeds input rate.</p>
+<p>Understanding these dynamics is more valuable than any single latency number.</p>
+<hr>
+<h2 id="measuring-latency-the-difference-between-guessing-and-knowing"><strong>Measuring Latency: The Difference Between Guessing and Knowing</strong></h2>
+<p>Most teams think they measure latency. Few actually do.</p>
+<p>Common approaches:</p>
+<ul>
+<li>Looking at ingestion vs output timestamps</li>
+<li>Checking consumer lag in messages</li>
+<li>Sampling production traffic</li>
+</ul>
+<p>These are useful signals, but most likely incomplete.</p>
+<p>They tend to be:</p>
+<ul>
+<li>Noisy</li>
+<li>Hard to compare over time</li>
+<li>Disconnected from root causes</li>
+</ul>
+<p>If measurements aren’t stable and explainable, reasoning about them becomes difficult.</p>
+<hr>
+<h2 id="a-practical-approach-that-works"><strong>A Practical Approach That Works</strong></h2>
+<p>A reliable latency measurement system should be:</p>
+<ul>
+<li>Representative</li>
+<li>Consistent</li>
+<li>Low overhead</li>
+<li>Affordable</li>
+</ul>
+<p>Here’s our approach that meets those criteria.</p>
+<h3 id="1-synthetic-events"><strong>1. Synthetic Events</strong></h3>
+<p>Inject synthetic events continuously into production.</p>
+<p>They:</p>
+<ul>
+<li>Follow the exact same pipeline</li>
+<li>Go through the same routing and transformations</li>
+<li>Are emitted at a constant rate</li>
+</ul>
+<p>This gives:</p>
+<ul>
+<li>Stable measurements</li>
+<li>Independence from traffic variability</li>
+<li>Continuous visibility into the system</li>
+</ul>
+<hr>
+<h3 id="2-step-level-timing"><strong>2. Step-Level Timing</strong></h3>
+<p>Each component appends a processing timestamp.</p>
+<p>From that:</p>
+<ul>
+<li><strong>Step latency</strong> = current processing timestamp − previous timestamp</li>
+<li><strong>End-to-end latency</strong> = final timestamp − ingestion timestamp</li>
+</ul>
+<p>This turns latency from a black box into a breakdown:</p>
+<ul>
+<li>Where time is spent</li>
+<li>Where it accumulates</li>
+<li>Where optimization actually matters</li>
+</ul>
+<hr>
+<h3 id="3-golden-consumers"><strong>3. Golden Consumers</strong></h3>
+<p>Data platforms usually expose a small set of ingestion entry points (e.g., APIs, queues). From there, data is routed to multiple destinations such as S3, Kafka, SQS, Elasticsearch, or other APIs.</p>
+<p>In this approach, each destination has a <strong>reference consumer</strong> that:</p>
+<ul>
+<li>Tracks synthetic events</li>
+<li>Measures latency for that specific destination</li>
+</ul>
+<p>This helps isolating problems:</p>
+<ul>
+<li>Platform-wide vs destination-specific. For example, if a particular endpoint starts applying backpressure, the degradation can be identified and analyzed in isolation.</li>
+</ul>
+<p>Without this, everything looks like “the pipeline is slow.”</p>
+<hr>
+<h3 id="4-round-trip-validation"><strong>4. Round-Trip Validation</strong></h3>
+<p>The producer of synthetic events also consumes them from one destination. Not all destinations are needed as they are assumingly covered by the golden consumers.</p>
+<p>This closes the loop:</p>
+<ul>
+<li>Full end-to-end latency</li>
+<li>Missing or delayed events</li>
+<li>Latency distributions over time</li>
+</ul>
+<p>Now you’re not just measuring speed, you’re measuring reliability. When an analyst swears an event is missing, we can come back to these numbers.</p>
+<hr>
+<h2 id="what-this-enables-in-practice"><strong>What This Enables in Practice</strong></h2>
+<p>This is where measurement starts paying off.</p>
+<h3 id="focused-optimization"><strong>Focused Optimization</strong></h3>
+<p>You know where latency actually accumulates, so effort goes where it matters.</p>
+<hr>
+<h3 id="early-detection"><strong>Early Detection</strong></h3>
+<p>Latency trends reveal issues before they become incidents:</p>
+<ul>
+<li>
+<p>Backlog building</p>
+</li>
+<li>
+<p>Throughput saturation</p>
+</li>
+<li>
+<p>Slow recovery trends</p>
+<hr>
+</li>
+</ul>
+<h3 id="informed-tradeoffs"><strong>Informed Tradeoffs</strong></h3>
+<p>Decisions like:</p>
+<ul>
+<li>Smaller batches vs higher cost</li>
+<li>Faster processing vs more infrastructure</li>
+</ul>
+<p>become explicit, measurable choices.</p>
+<hr>
+<h3 id="shared-understanding"><strong>Shared Understanding</strong></h3>
+<p>Latency becomes a <strong>common language</strong> across:</p>
+<ul>
+<li>Platform teams</li>
+<li>Data consumers</li>
+<li>Stakeholders</li>
+</ul>
+<p>These expectations form the foundation for data products and business decisions. Understanding both required and actual data freshness is critical.<em>Does it make sense to buy a lottery ticket from yesterday’s raffle?</em></p>
+<hr>
+<h2 id="be-aware-of-the-edges"><strong>Be Aware of the Edges</strong></h2>
+<p>This approach is pragmatical and practical, not perfect.</p>
+<ul>
+<li>Synthetic events won’t capture every real-world pattern like constant poison pills (skewed events) , bursts or aggressive (or too naive) client side batching</li>
+<li>Accurate measurement depends on proper clock synchronization</li>
+<li>Propagating metadata introduces coupling and additional overhead.</li>
+</ul>
+<p>These are manageable tradeoffs, but they should be acknowledged.</p>
+<hr>
+<h2 id="final-thoughts"><strong>Final Thoughts</strong></h2>
+<p>Latency in data platforms isn’t something you eliminate.</p>
+<p>It’s something you <strong>understand, measure, and continuously rebalance</strong>.</p>
+<p>As traffic evolves and systems grow, the “right” balance between latency, throughput, and cost will shift.</p>
+<p>Measurement is what keeps that balance grounded in reality.</p>
+<p>Without it, you’re guessing.<br>
+With it, you’re engineering.</p>
+</div><div class="post-footer" id="post-footer">
+    <div class="post-info">
+        <div class="post-info-line">
+            <div class="post-info-mod">
+                <span>Updated on 2026-02-25</span>
+            </div></div>
+        <div class="post-info-line">
+            <div class="post-info-md"></div>
+            <div class="post-info-share">
+                <span><a href="javascript:void(0);" title="Share on X" data-sharer="x" data-url="http://localhost:1313/posts/measuring_latency_in_data_platforms/" data-title="Measuring Latency in a Data Platform" data-hashtags="platform,engineering,architecture"><i class="fab fa-x-twitter" aria-hidden="true"></i></a><a href="javascript:void(0);" title="Share on Threads" data-sharer="threads" data-url="http://localhost:1313/posts/measuring_latency_in_data_platforms/" data-title="Measuring Latency in a Data Platform"><i class="fab fa-threads" aria-hidden="true"></i></a><a href="javascript:void(0);" title="Share on Facebook" data-sharer="facebook" data-url="http://localhost:1313/posts/measuring_latency_in_data_platforms/" data-hashtag="platform"><i class="fab fa-facebook-square" aria-hidden="true"></i></a><a href="javascript:void(0);" title="Share on Hacker News" data-sharer="hackernews" data-url="http://localhost:1313/posts/measuring_latency_in_data_platforms/" data-title="Measuring Latency in a Data Platform"><i class="fab fa-hacker-news" aria-hidden="true"></i></a><a href="javascript:void(0);" title="Share on Line" data-sharer="line" data-url="http://localhost:1313/posts/measuring_latency_in_data_platforms/" data-title="Measuring Latency in a Data Platform"><i data-svg-src="/lib/simple-icons/icons/line.min.svg" aria-hidden="true"></i></a><a href="javascript:void(0);" title="Share on 微博" data-sharer="weibo" data-url="http://localhost:1313/posts/measuring_latency_in_data_platforms/" data-title="Measuring Latency in a Data Platform"><i class="fab fa-weibo" aria-hidden="true"></i></a><a href="javascript:void(0);" title="Share on Diaspora" data-sharer="diaspora" data-url="http://localhost:1313/posts/measuring_latency_in_data_platforms/" data-title="Measuring Latency in a Data Platform" data-description=""><i class="fab fa-diaspora" aria-hidden="true"></i></a><a href="https://t.me/share/url?url=http%3a%2f%2flocalhost%3a1313%2fposts%2fmeasuring_latency_in_data_platforms%2f&amp;text=Measuring%20Latency%20in%20a%20Data%20Platform" target="_blank" title="Share on Telegram"><i class="fab fa-telegram" aria-hidden="true"></i></a></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="post-info-more">
+        <section class="post-tags"><i class="fas fa-tags" aria-hidden="true"></i>&nbsp;<a href="/tags/platform/">Platform</a>,&nbsp;<a href="/tags/engineering/">Engineering</a>,&nbsp;<a href="/tags/architecture/">Architecture</a></section>
+        <section>
+            <span><a href="javascript:void(0);" onclick="window.history.back();">Back</a></span>&nbsp;|&nbsp;<span><a href="/">Home</a></span>
+        </section>
+    </div>
+
+    <div class="post-nav"></div>
+</div>
+</article></div>
+            </main><footer class="footer">
+        <div class="footer-container"><div class="footer-line">Powered by <a href="https://gohugo.io/" target="_blank" rel="noopener noreffer" title="Hugo 0.156.0">Hugo</a> | Theme - <a href="https://github.com/dillonzq/LoveIt" target="_blank" rel="noopener noreffer" title="LoveIt 1.0.0"><i class="far fa-kiss-wink-heart" aria-hidden="true"></i> LoveIt</a>
+                </div><div class="footer-line" itemscope itemtype="http://schema.org/CreativeWork"><i class="far fa-copyright" aria-hidden="true"></i><span itemprop="copyrightYear">2022 - 2026</span><span class="author" itemprop="copyrightHolder">&nbsp;<a href="/" target="_blank">xxxx</a></span></div>
+        </div>
+    </footer></div>
+
+        <div id="fixed-buttons"><a href="#" id="back-to-top" class="fixed-button" title="Back to Top">
+                <i class="fas fa-arrow-up" aria-hidden="true"></i>
+            </a>
+        </div>
+
+        <div id="fixed-buttons-hidden"><a href="#" id="view-comments" class="fixed-button" title="View Comments">
+                <i class="fas fa-comment" aria-hidden="true"></i>
+            </a>
+        </div><link rel="stylesheet" href="/lib/lightgallery/css/lightgallery-bundle.min.css"><script src="/lib/lazysizes/lazysizes.min.js"></script><script src="/lib/lightgallery/lightgallery.min.js"></script><script src="/lib/lightgallery/plugins/thumbnail/lg-thumbnail.min.js"></script><script src="/lib/lightgallery/plugins/zoom/lg-zoom.min.js"></script><script src="/lib/clipboard/clipboard.min.js"></script><script src="/lib/sharer/sharer.min.js"></script><script>window.config={"comment":{},"lightgallery":true};</script><script src="/js/theme.min.js"></script></body>
+</html>

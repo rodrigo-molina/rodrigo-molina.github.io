@@ -1,0 +1,3 @@
+[submodule "janitor/themes/LoveIt"]
+	path = janitor/themes/LoveIt
+	url = https://github.com/dillonzq/LoveIt
